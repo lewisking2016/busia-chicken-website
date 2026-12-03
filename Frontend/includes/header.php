@@ -150,8 +150,6 @@ $is_home = ($currentPage === 'home');
                 <span class="announcement-text"><?php echo htmlspecialchars($announcement, ENT_QUOTES, 'UTF-8'); ?></span>
                 <div class="announcement-locations">
                     <a href="/Frontend/pages/contact.php#nasira" class="ann-loc"><i data-lucide="map-pin" style="width:12px;height:12px;"></i> Nasira AC HQ</a>
-                    <span class="sep">•</span>
-                    <a href="/Frontend/pages/contact.php#tangakona" class="ann-loc"><i data-lucide="store" style="width:12px;height:12px;"></i> Tangakona Farm</a>
                 </div>
             </div>
         </div>

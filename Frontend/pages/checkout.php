@@ -28,20 +28,45 @@ if (empty($_SESSION['cart'])) {
 }
 
 // Calculate totals from database
+require_once __DIR__ . '/../../Backend/config/product_variants.php';
 $subtotal = 0;
-$ids = array_keys($_SESSION['cart']);
-$placeholders = implode(',', array_fill(0, count($ids), '?'));
-$db_products = fetchAll($pdo, "SELECT * FROM products WHERE id IN ($placeholders)", $ids);
+$checkoutLines = [];
+$ids = [];
+$variantIds = [];
+foreach (array_keys($_SESSION['cart']) as $cartKey) {
+    [$pid, $vid] = busiaCartParts($cartKey);
+    if ($pid > 0) $ids[$pid] = $pid;
+    if ($vid) $variantIds[$vid] = $vid;
+}
+$ids = array_values($ids);
+$placeholders = implode(',', array_fill(0, max(1, count($ids)), '?'));
+$db_products = $ids ? fetchAll($pdo, "SELECT * FROM products WHERE id IN ($placeholders)", $ids) : [];
 
 $productMap = [];
 foreach ($db_products as $p) {
-    $productMap[$p['id']] = $p;
+    $productMap[(int)$p['id']] = $p;
 }
 
-foreach ($_SESSION['cart'] as $product_id => $quantity) {
-    if (isset($productMap[$product_id])) {
-        $subtotal += (float)$productMap[$product_id]['price'] * $quantity;
+$variantMap = [];
+foreach (array_keys($variantIds) as $vid) {
+    $variantMap[$vid] = busiaLoadVariant($pdo, $vid);
+}
+
+foreach ($_SESSION['cart'] as $cartKey => $quantity) {
+    [$product_id, $variant_id] = busiaCartParts($cartKey);
+    if (!isset($productMap[$product_id])) {
+        continue;
     }
+    $variant = $variant_id ? ($variantMap[$variant_id] ?? null) : null;
+    $unitPrice = $variant ? (float)$variant['variant_price'] : (float)$productMap[$product_id]['price'];
+    $subtotal += $unitPrice * $quantity;
+    $checkoutLines[] = [
+        'key' => (string)$cartKey,
+        'product' => $productMap[$product_id],
+        'price' => $unitPrice,
+        'qty' => $quantity,
+        'variant_label' => $variant ? busiaVariantLabel($variant) : '',
+    ];
 }
 
 $delivery_charge = ($subtotal >= 5000) ? 0 : 500;
@@ -151,9 +176,9 @@ $total_amount = $subtotal + $delivery_charge;
                     <h3 style="margin-bottom: var(--space-xl); font-size: 1.25rem;">Order Summary</h3>
                     
                     <div style="max-height: 300px; overflow-y: auto; margin-bottom: var(--space-xl);">
-                        <?php foreach ($_SESSION['cart'] as $id => $qty): 
-                            if (isset($productMap[$id])):
-                                $p = $productMap[$id];
+                        <?php foreach ($checkoutLines as $line):
+                            $p = $line['product'];
+                            $qty = $line['qty'];
                         ?>
                         <div style="display: flex; gap: var(--space-md); margin-bottom: var(--space-md);">
                             <div style="position: relative;">
@@ -172,11 +197,11 @@ $total_amount = $subtotal + $delivery_charge;
                             </div>
                             <div style="flex-grow: 1;">
                                 <div style="font-weight: 600; color: var(--dark); font-size: 0.95rem;"><?php echo htmlspecialchars($p['name']); ?></div>
-                                <div style="color: var(--gray-500); font-size: 0.85rem;"><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($p['price'], 0); ?></div>
+                                <div style="color: var(--gray-500); font-size: 0.85rem;"><?php if ($line['variant_label'] !== ''): ?><strong style="color: var(--primary);"><?php echo htmlspecialchars($line['variant_label']); ?></strong> · <?php endif; ?><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($line['price'], 0); ?></div>
                             </div>
-                            <div style="font-weight: 600; color: var(--dark);"><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($p['price'] * $qty, 0); ?></div>
+                            <div style="font-weight: 600; color: var(--dark);"><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($line['price'] * $qty, 0); ?></div>
                         </div>
-                        <?php endif; endforeach; ?>
+                        <?php endforeach; ?>
                     </div>
                     
                     <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-md);">

@@ -194,7 +194,8 @@ const BusiaApp = {
                 e.preventDefault();
                 const productId = btn.getAttribute('data-id');
                 const quantity = parseInt(btn.getAttribute('data-qty')) || 1;
-                this.addToCart(productId, quantity);
+                const variantId = btn.getAttribute('data-variant');
+                this.addToCart(productId, quantity, variantId);
             });
         });
 
@@ -206,11 +207,16 @@ const BusiaApp = {
         const filterForm = document.querySelector('.product-filters');
         if (!filterForm) return;
 
-        const typeChecks = Array.from(filterForm.querySelectorAll('input[name="type"]'));
-        const availabilityChecks = Array.from(filterForm.querySelectorAll('input[name="availability"]'));
+        // The sidebar's markup nests the filter groups outside the <form>, so
+        // read every checkbox from the sidebar itself rather than the form.
+        const scope = document.querySelector('.shop-layout aside, #products aside') || filterForm;
+        const typeChecks = Array.from(scope.querySelectorAll('input[name="type"]'));
+        const availabilityChecks = Array.from(scope.querySelectorAll('input[name="availability"]'));
+        const sizeChecks = Array.from(scope.querySelectorAll('input[name="size"]'));
 
         const apply = () => {
             const selectedTypes = typeChecks.filter(i => i.checked).map(i => i.value);
+            const selectedSizes = sizeChecks.filter(i => i.checked).map(i => i.value);
             const inStockOnly = availabilityChecks.find(i => i.value === 'in-stock')?.checked;
 
             const cards = document.querySelectorAll('.product-card');
@@ -218,21 +224,26 @@ const BusiaApp = {
             cards.forEach(card => {
                 const type = card.getAttribute('data-type') || '';
                 const instock = card.getAttribute('data-instock') === '1';
+                const sizes = (card.getAttribute('data-sizes') || '').split(',').filter(Boolean);
 
                 let show = true;
                 if (selectedTypes.length && !selectedTypes.includes(type)) show = false;
+                if (selectedSizes.length && !selectedSizes.some(s => sizes.includes(s))) show = false;
                 if (inStockOnly && !instock) show = false;
 
-                card.style.display = show ? '' : 'none';
+                // Pagination owns the display value; the filter only records the match.
+                card.dataset.show = show ? '1' : '0';
                 if (show) visible++;
             });
 
             const countEl = document.getElementById('products-count');
             if (countEl) countEl.textContent = visible;
+
+            document.dispatchEvent(new CustomEvent('busia:shop-filtered'));
         };
 
         // Attach listeners
-        [...typeChecks, ...availabilityChecks].forEach(inp => inp.addEventListener('change', apply));
+        [...typeChecks, ...availabilityChecks, ...sizeChecks].forEach(inp => inp.addEventListener('change', apply));
     },
 
     showCartPopup(text) {
@@ -249,12 +260,13 @@ const BusiaApp = {
         setTimeout(() => popup.remove(), 3000);
     },
 
-    async addToCart(productId, quantity = 1) {
+    async addToCart(productId, quantity = 1, variantId = null) {
         try {
             const formData = new FormData();
             formData.append('action', 'add');
             formData.append('product_id', productId);
             formData.append('quantity', quantity);
+            if (variantId) formData.append('variant_id', variantId);
 
             const response = await fetch('/Backend/api/cart.php', {
                 method: 'POST',

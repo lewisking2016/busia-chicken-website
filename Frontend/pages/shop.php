@@ -14,6 +14,22 @@ $pdo = function_exists('getDB') ? getDB() : (function_exists('getDatabaseConnect
 $products = [];
 require_once __DIR__ . '/../includes/product_source.php';
 $products = loadDisplayProducts($pdo);
+
+// Size (KG) options for every product on this page.
+require_once __DIR__ . '/../../Backend/config/product_variants.php';
+$variantsByProduct = busiaLoadVariants($pdo, array_column($products, 'id'));
+$sizeOptions = [];
+foreach ($variantsByProduct as $productVariants) {
+    foreach ($productVariants as $variant) {
+        $kg = busiaVariantKg($variant);
+        if ($kg > 0) {
+            $sizeOptions[(string)$variant['variant_value']] = busiaVariantLabel($variant);
+        }
+    }
+}
+if ($sizeOptions) {
+    uksort($sizeOptions, static fn($a, $b) => (float)$a <=> (float)$b);
+}
 ?>
 
 <!-- Page Hero -->
@@ -61,8 +77,7 @@ $products = loadDisplayProducts($pdo);
                     </div>
 
                     <div style="margin-bottom:1.6rem;">
-                        <h4 style="font-size:0.85rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--brand-900);margin-bottom:0.9rem;">Availability</h4>
-                        <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                        <h4 style="font-size:0.85rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--brand-900);margin-bottom:0.9rem;">Availability</h4>                        <div style="display:flex;flex-direction:column;gap:0.6rem;">
                             <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;color:var(--gray-600);font-size:0.92rem;">
                                 <input type="checkbox" name="availability" value="in-stock" class="form-checkbox" checked style="accent-color:var(--brand-600);"> In Stock
                             </label>
@@ -72,7 +87,20 @@ $products = loadDisplayProducts($pdo);
                         </div>
                     </div>
 
-                    <button type="button" class="btn btn-outline" style="width:100%;margin-top:0.8rem;font-size:0.9rem;" onclick="document.querySelectorAll('.product-filters input').forEach(i=>i.checked=false);document.querySelectorAll('.product-card').forEach(c=>c.style.display='');document.getElementById('products-count').textContent = document.querySelectorAll('.product-card').length;">Reset Filters</button>
+                    <?php if ($sizeOptions): ?>
+                    <div style="margin-bottom:1.6rem;">
+                        <h4 style="font-size:0.85rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--brand-900);margin-bottom:0.9rem;">Size (KG)</h4>
+                        <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                            <?php foreach ($sizeOptions as $kgValue => $kgLabel): ?>
+                            <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;color:var(--gray-600);font-size:0.92rem;">
+                                <input type="checkbox" name="size" value="<?php echo htmlspecialchars((string)$kgValue, ENT_QUOTES, 'UTF-8'); ?>" class="form-checkbox" style="accent-color:var(--brand-600);"> <?php echo htmlspecialchars($kgLabel, ENT_QUOTES, 'UTF-8'); ?>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <button type="button" class="btn btn-outline" id="reset-filters" style="width:100%;margin-top:0.8rem;font-size:0.9rem;">Reset Filters</button>
                     </form>
                 </div>
             </aside>
@@ -101,8 +129,15 @@ $products = loadDisplayProducts($pdo);
                             }
                             $stock = $product['stock_quantity'] ?? 0;
                             $inStock = $stock > 0;
+                            $productSizes = $variantsByProduct[(int)$product['id']] ?? [];
+                            $sizeValues = array_map(static fn($v) => (string)$v['variant_value'], $productSizes);
+                            $displayPrice = (float)$product['price'];
+                            if ($productSizes) {
+                                $variantPrices = array_map(static fn($v) => (float)$v['variant_price'], $productSizes);
+                                $displayPrice = min($variantPrices);
+                            }
                     ?>
-                        <div class="product-card" data-id="<?php echo $product['id']; ?>" data-type="<?php echo htmlspecialchars($product['product_type'] ?? '', ENT_QUOTES); ?>" data-instock="<?php echo $inStock ? '1' : '0'; ?>">
+                        <div class="product-card" data-id="<?php echo $product['id']; ?>" data-type="<?php echo htmlspecialchars($product['product_type'] ?? '', ENT_QUOTES); ?>" data-sizes="<?php echo htmlspecialchars(implode(',', $sizeValues), ENT_QUOTES); ?>" data-instock="<?php echo $inStock ? '1' : '0'; ?>">
                         <a href="/Frontend/pages/product-detail.php?id=<?php echo $product['id']; ?>" style="display:block;text-decoration:none;color:inherit;">
                             <div class="product-image">
                                 <?php if ($inStock): ?>
@@ -120,8 +155,15 @@ $products = loadDisplayProducts($pdo);
                                 </a>
                             </h4>
                             <p class="product-description"><?php echo htmlspecialchars(substr($product['description'] ?? '', 0, 80) . '...', ENT_QUOTES, 'UTF-8'); ?></p>
+                            <?php if ($productSizes): ?>
+                            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:0.7rem;">
+                                <?php foreach ($productSizes as $sizeVariant): ?>
+                                <span style="font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(15,71,43,0.07);color:var(--brand-700);border:1px solid rgba(15,71,43,0.15);"><?php echo htmlspecialchars(busiaVariantLabel($sizeVariant)); ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endif; ?>
                             <div class="product-meta" style="display:flex;justify-content:space-between;align-items:center;">
-                                <span class="product-price"><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format((float)$product['price'], 0); ?></span>
+                                <span class="product-price"><?php if ($productSizes): ?><small style="font-weight:600;color:var(--gray-500);font-size:0.75rem;">From</small> <?php endif; ?><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($displayPrice, 0); ?></span>
                                 <?php if ($inStock): ?>
                                     <span class="tag-red"><i data-lucide="check" style="width:11px;height:11px;"></i> Fresh Batch</span>
                                 <?php endif; ?>
@@ -144,17 +186,89 @@ $products = loadDisplayProducts($pdo);
                 </div>
 
                 <?php if (count($products) > 12): ?>
-                <div style="display:flex;justify-content:center;gap:0.5rem;margin-top:3rem;">
-                    <button class="btn btn-outline" style="padding:0.5rem 1rem;">Previous</button>
-                    <button class="btn btn-primary" style="padding:0.5rem 1rem;">1</button>
-                    <button class="btn btn-outline" style="padding:0.5rem 1rem;">2</button>
-                    <button class="btn btn-outline" style="padding:0.5rem 1rem;">Next</button>
-                </div>
+                <div id="shop-pagination" style="display:flex;justify-content:center;gap:0.5rem;margin-top:3rem;flex-wrap:wrap;"></div>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 </section>
+
+<script>
+(function () {
+    const PER_PAGE = 12;
+    const grid = document.querySelector('.product-grid');
+    if (!grid) return;
+    const pager = document.getElementById('shop-pagination');
+    const cards = Array.from(grid.querySelectorAll('.product-card'));
+    let page = 1;
+
+    function matches(card) {
+        return card.dataset.show !== '0';
+    }
+
+    function makeButton(label, targetPage, active, disabled) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.className = 'btn ' + (active ? 'btn-primary' : 'btn-outline');
+        b.style.padding = '0.5rem 1rem';
+        b.disabled = !!disabled;
+        if (disabled) b.style.opacity = '0.45';
+        if (!disabled && !active) {
+            b.addEventListener('click', function () {
+                page = targetPage;
+                render();
+                document.getElementById('products').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+        return b;
+    }
+
+    function render() {
+        const matched = cards.filter(matches);
+        const totalPages = Math.max(1, Math.ceil(matched.length / PER_PAGE));
+        if (page > totalPages) page = totalPages;
+        if (page < 1) page = 1;
+
+        const start = (page - 1) * PER_PAGE;
+        cards.forEach(function (card) { card.style.display = 'none'; });
+        matched.slice(start, start + PER_PAGE).forEach(function (card) { card.style.display = ''; });
+
+        if (!pager) return;
+        pager.innerHTML = '';
+        if (totalPages <= 1) {
+            pager.style.display = 'none';
+            return;
+        }
+        pager.style.display = 'flex';
+        pager.appendChild(makeButton('Previous', page - 1, false, page === 1));
+        for (let i = 1; i <= totalPages; i++) {
+            pager.appendChild(makeButton(String(i), i, i === page, false));
+        }
+        pager.appendChild(makeButton('Next', page + 1, false, page === totalPages));
+    }
+
+    // New page whenever a filter changes
+    document.addEventListener('busia:shop-filtered', function () {
+        page = 1;
+        render();
+    });
+
+    // Reset Filters
+    const reset = document.getElementById('reset-filters');
+    if (reset) {
+        reset.addEventListener('click', function () {
+            document.querySelectorAll('.shop-layout aside input[type="checkbox"]').forEach(function (input) {
+                input.checked = input.name === 'availability' && input.value === 'in-stock';
+            });
+            cards.forEach(function (card) { card.dataset.show = '1'; });
+            document.dispatchEvent(new CustomEvent('busia:shop-filtered'));
+        });
+    }
+
+    render();
+})();
+</script>
 
 <?php
 include __DIR__ . '/../includes/footer.php';

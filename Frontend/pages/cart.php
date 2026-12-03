@@ -24,30 +24,48 @@ $delivery_charge = 0;
 $total_amount = 0;
 
 // Fetch cart items from session and database
+require_once __DIR__ . '/../../Backend/config/product_variants.php';
 if (!empty($_SESSION['cart'])) {
-    $ids = array_keys($_SESSION['cart']);
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    
+    $ids = [];
+    $variantIds = [];
+    foreach (array_keys($_SESSION['cart']) as $cartKey) {
+        [$pid, $vid] = busiaCartParts($cartKey);
+        if ($pid > 0) $ids[$pid] = $pid;
+        if ($vid) $variantIds[$vid] = $vid;
+    }
+    $ids = array_values($ids);
+    $placeholders = implode(',', array_fill(0, max(1, count($ids)), '?'));
+
     try {
         $stmt = $pdo->prepare("SELECT * FROM products WHERE id IN ($placeholders)");
-        $stmt->execute($ids);
+        $stmt->execute($ids ?: [0]);
         $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
+
         $productMap = [];
         foreach ($products as $p) {
-            $productMap[$p['id']] = $p;
+            $productMap[(int)$p['id']] = $p;
         }
 
-        foreach ($_SESSION['cart'] as $product_id => $quantity) {
+        $variantMap = [];
+        foreach (array_keys($variantIds) as $vid) {
+            $variantMap[$vid] = busiaLoadVariant($pdo, $vid);
+        }
+
+        foreach ($_SESSION['cart'] as $cartKey => $quantity) {
+            [$product_id, $variant_id] = busiaCartParts($cartKey);
             if (isset($productMap[$product_id])) {
                 $product = $productMap[$product_id];
-                $total = (float)$product['price'] * $quantity;
+                $variant = $variant_id ? ($variantMap[$variant_id] ?? null) : null;
+                $unitPrice = $variant ? (float)$variant['variant_price'] : (float)$product['price'];
+                $total = $unitPrice * $quantity;
                 $subtotal += $total;
 
                 $cart_items[] = [
+                    'key' => (string)$cartKey,
                     'id' => $product_id,
                     'name' => $product['name'],
-                    'price' => (float)$product['price'],
+                    'variant_label' => $variant ? busiaVariantLabel($variant) : '',
+                    'price' => $unitPrice,
                     'quantity' => $quantity,
                     'total' => $total,
                     'product_type' => $product['product_type'],
@@ -123,21 +141,21 @@ if (!empty($_SESSION['cart'])) {
                                             <img src="<?php echo htmlspecialchars($img, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>" width="64" height="64" loading="lazy" decoding="async" style="width: 64px; height: 64px; border-radius: 4px; object-fit: cover; border: 1px solid var(--gray-200);">
                                             <div>
                                                 <div style="font-weight: 600; color: var(--dark);"><?php echo htmlspecialchars($item['name']); ?></div>
-                                                <div style="font-size: 0.85rem; color: var(--gray-500); text-transform: capitalize;"><?php echo str_replace('_', ' ', $item['product_type']); ?></div>
+                                                <div style="font-size: 0.85rem; color: var(--gray-500); text-transform: capitalize;"><?php echo str_replace('_', ' ', $item['product_type']); ?><?php if ($item['variant_label'] !== ''): ?> · <strong style="color: var(--primary);"><?php echo htmlspecialchars($item['variant_label']); ?></strong><?php endif; ?></div>
                                             </div>
                                         </div>
                                     </td>
                                     <td style="padding: var(--space-lg); color: var(--gray-600);"><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($item['price'], 0); ?></td>
                                     <td style="padding: var(--space-lg);">
                                         <div style="display: flex; align-items: center; border: 1px solid var(--gray-200); border-radius: 4px; width: fit-content;">
-                                            <button onclick="updateQty(<?php echo $item['id']; ?>, -1)" style="padding: 0.5rem; background: none; border: none; cursor: pointer; color: var(--gray-600);"><i data-lucide="minus" style="width: 14px; height: 14px;"></i></button>
-                                            <span id="qty-<?php echo $item['id']; ?>" style="padding: 0 0.5rem; min-width: 30px; text-align: center; font-weight: 600;"><?php echo $item['quantity']; ?></span>
-                                            <button onclick="updateQty(<?php echo $item['id']; ?>, 1)" style="padding: 0.5rem; background: none; border: none; cursor: pointer; color: var(--gray-600);"><i data-lucide="plus" style="width: 14px; height: 14px;"></i></button>
+                                            <button onclick="updateQty('<?php echo htmlspecialchars($item['key'], ENT_QUOTES); ?>', -1)" style="padding: 0.5rem; background: none; border: none; cursor: pointer; color: var(--gray-600);"><i data-lucide="minus" style="width: 14px; height: 14px;"></i></button>
+                                            <span id="qty-<?php echo htmlspecialchars(str_replace(':', '-', $item['key']), ENT_QUOTES); ?>" style="padding: 0 0.5rem; min-width: 30px; text-align: center; font-weight: 600;"><?php echo $item['quantity']; ?></span>
+                                            <button onclick="updateQty('<?php echo htmlspecialchars($item['key'], ENT_QUOTES); ?>', 1)" style="padding: 0.5rem; background: none; border: none; cursor: pointer; color: var(--gray-600);"><i data-lucide="plus" style="width: 14px; height: 14px;"></i></button>
                                         </div>
                                     </td>
                                     <td style="padding: var(--space-lg); text-align: right; font-weight: 700; color: var(--dark);"><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format($item['total'], 0); ?></td>
                                     <td style="padding: var(--space-lg); text-align: right;">
-                                        <button onclick="removeItem(<?php echo $item['id']; ?>)" style="background: none; border: none; cursor: pointer; color: var(--gray-400); transition: color 0.2s;" onmouseover="this.style.color='var(--error)'" onmouseout="this.style.color='var(--gray-400)'">
+                                        <button onclick="removeItem('<?php echo htmlspecialchars($item['key'], ENT_QUOTES); ?>')" style="background: none; border: none; cursor: pointer; color: var(--gray-400); transition: color 0.2s;" onmouseover="this.style.color='var(--error)'" onmouseout="this.style.color='var(--gray-400)'">
                                             <i data-lucide="trash-2" style="width: 18px; height: 18px;"></i>
                                         </button>
                                     </td>
@@ -201,15 +219,16 @@ if (!empty($_SESSION['cart'])) {
 </section>
 
 <script>
-async function updateQty(id, delta) {
-    const qtyEl = document.getElementById(`qty-${id}`);
+async function updateQty(key, delta) {
+    const qtyEl = document.getElementById(`qty-${String(key).replace(':', '-')}`);
+    if (!qtyEl) return;
     let newQty = parseInt(qtyEl.textContent) + delta;
     if (newQty < 1) return;
     
     try {
         const formData = new FormData();
         formData.append('action', 'update');
-        formData.append('product_id', id);
+        formData.append('cart_key', key);
         formData.append('quantity', newQty);
         
         const response = await fetch('/Backend/api/cart.php', {
@@ -225,13 +244,13 @@ async function updateQty(id, delta) {
     }
 }
 
-async function removeItem(id) {
+async function removeItem(key) {
     if (!confirm('Remove this item from cart?')) return;
     
     try {
         const formData = new FormData();
         formData.append('action', 'remove');
-        formData.append('product_id', id);
+        formData.append('cart_key', key);
         
         const response = await fetch('/Backend/api/cart.php', {
             method: 'POST',

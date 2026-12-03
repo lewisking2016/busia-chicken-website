@@ -42,7 +42,7 @@ return [
     'home' => [
         'label' => 'Homepage',
         'fields' => [
-            'marquee_list'        => ['Scrolling trust band words (comma separated)', 'textarea', 'BUSIA CHICKEN LIMITED, THE CHICKEN PEOPLE, NASIRA FARM HQ, TANGAKONA DEPOT, FARM-FRESH EGGS, BIO-SECURITY CERTIFIED, SUPERIOR GENETICS, ORGANIC ANIMAL FEEDS'],
+            'marquee_list'        => ['Scrolling trust band words (comma separated)', 'textarea', 'BUSIA CHICKEN LIMITED, THE CHICKEN PEOPLE, NASIRA AC BUSIA KENYA, FARM-FRESH EGGS, BIO-SECURITY CERTIFIED, SUPERIOR GENETICS, ORGANIC ANIMAL FEEDS'],
             'why_eyebrow'         => ['Why us: eyebrow', 'text', 'Why Busia Chicken'],
             'why_title'           => ['Why us: heading', 'text', 'Farming done <em>right</em>, from hatch to harvest'],
             'why_lead'            => ['Why us: intro', 'textarea', 'We combine traditional farming wisdom with modern technology to deliver the best poultry products in the region.'],

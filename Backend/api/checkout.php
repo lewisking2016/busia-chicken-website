@@ -16,6 +16,7 @@ session_start();
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/security.php';
 require_once __DIR__ . '/../config/site_settings.php';
+require_once __DIR__ . '/../config/product_variants.php';
 
 $response = ['success' => false, 'message' => '', 'data' => []];
 
@@ -68,29 +69,47 @@ try {
     $subtotal = 0;
     $order_items_data = [];
 
-    $ids = array_keys($_SESSION['cart']);
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    // Cart rows may be "productId" or "productId:variantId" (a chosen size).
+    $ids = [];
+    $variantIds = [];
+    foreach (array_keys($_SESSION['cart']) as $cartKey) {
+        [$pid, $vid] = busiaCartParts($cartKey);
+        if ($pid > 0) $ids[$pid] = $pid;
+        if ($vid) $variantIds[$vid] = $vid;
+    }
+    $ids = array_values($ids);
     $pdo = getDatabaseConnection();
-    $db_products = fetchAll($pdo, "SELECT * FROM products WHERE id IN ($placeholders)", $ids);
-    
+    $placeholders = implode(',', array_fill(0, max(1, count($ids)), '?'));
+    $db_products = $ids ? fetchAll($pdo, "SELECT * FROM products WHERE id IN ($placeholders)", $ids) : [];
+
     $productMap = [];
     foreach ($db_products as $p) {
-        $productMap[$p['id']] = $p;
+        $productMap[(int)$p['id']] = $p;
     }
 
-    foreach ($_SESSION['cart'] as $product_id => $quantity) {
+    $variantMap = [];
+    foreach (array_keys($variantIds) as $vid) {
+        $variantMap[$vid] = busiaLoadVariant($pdo, $vid);
+    }
+
+    foreach ($_SESSION['cart'] as $cartKey => $quantity) {
+        [$product_id, $variant_id] = busiaCartParts($cartKey);
         if (!isset($productMap[$product_id])) {
             throw new Exception("Invalid product: {$product_id}");
         }
 
-        $product = $productMap[$product_id];
-        $item_total = (float)$product['price'] * $quantity;
-        $subtotal += $item_total;
+        $variant = $variant_id ? ($variantMap[$variant_id] ?? null) : null;
+        if ($variant_id && (!$variant || (int)$variant['product_id'] !== $product_id)) {
+            throw new Exception('A selected product size is no longer available');
+        }
+
+        $unitPrice = $variant ? (float)$variant['variant_price'] : (float)$productMap[$product_id]['price'];
+        $subtotal += $unitPrice * $quantity;
 
         $order_items_data[] = [
             'product_id' => $product_id,
             'quantity' => $quantity,
-            'price_at_purchase' => (float)$product['price']
+            'price_at_purchase' => $unitPrice
         ];
     }
 

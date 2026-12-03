@@ -57,7 +57,15 @@ if (!$product) {
 }
 
 $page_title = $product['name'] . ' - Buy Online | Busia Chicken Farm';
-$inStock = ($product['stock_quantity'] ?? 0) > 0;
+
+// Size (KG) options for this product.
+require_once __DIR__ . '/../../Backend/config/product_variants.php';
+$sizeVariants = busiaLoadVariants($pdo, [(int)$product['id']])[(int)$product['id']] ?? [];
+$variantStock = 0;
+foreach ($sizeVariants as $sizeVariant) {
+    $variantStock += (int)($sizeVariant['variant_stock'] ?? 0);
+}
+$inStock = ($product['stock_quantity'] ?? 0) > 0 || $variantStock > 0;
 ?>
 
 <!-- Product Detail Hero / Breadcrumb -->
@@ -94,9 +102,35 @@ $inStock = ($product['stock_quantity'] ?? 0) > 0;
                 <?php echo htmlspecialchars($product['name']); ?>
             </h1>
 
-            <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 24px;">
+            <div id="detail-price" style="font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 24px;"
+                 data-currency="<?php echo htmlspecialchars(currency_label(), ENT_QUOTES, 'UTF-8'); ?>"
+                 data-base-price="<?php echo (float)$product['price']; ?>">
                 <?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format((float)$product['price'], 2); ?>
             </div>
+
+            <?php if ($sizeVariants): ?>
+            <style>
+                .size-chip{display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start;padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:700;font-size:0.9rem;color:var(--dark);transition:all .15s ease;}
+                .size-chip small{font-weight:600;font-size:0.72rem;color:var(--gray-500);}
+                .size-chip:hover{border-color:var(--primary);}
+                .size-chip.active{border-color:var(--primary);background:rgba(27,94,32,0.07);box-shadow:0 0 0 1px var(--primary) inset;}
+                .size-chip.active small{color:var(--primary);}
+            </style>
+            <div style="margin-bottom:24px;">
+                <div style="font-size:0.8rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--gray-500);margin-bottom:10px;">Choose size</div>
+                <div id="size-options" style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <?php foreach ($sizeVariants as $index => $sizeVariant): ?>
+                    <button type="button" class="size-chip<?php echo $index === 0 ? ' active' : ''; ?>"
+                            data-variant="<?php echo (int)$sizeVariant['id']; ?>"
+                            data-price="<?php echo (float)$sizeVariant['variant_price']; ?>"
+                            data-stock="<?php echo (int)$sizeVariant['variant_stock']; ?>">
+                        <?php echo htmlspecialchars(busiaVariantLabel($sizeVariant), ENT_QUOTES, 'UTF-8'); ?>
+                        <small><?php echo htmlspecialchars(currency_label()); ?> <?php echo number_format((float)$sizeVariant['variant_price'], 0); ?></small>
+                    </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <p style="color: var(--gray-600); line-height: 1.75; font-size: 1rem; margin-bottom: var(--space-2xl);">
                 <?php echo htmlspecialchars($product['description']); ?>
@@ -105,8 +139,8 @@ $inStock = ($product['stock_quantity'] ?? 0) > 0;
             <!-- Stock Status -->
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 32px;">
                 <span style="width: 10px; height: 10px; border-radius: 50%; background: <?php echo $inStock ? '#16a34a' : '#C9971C'; ?>; display: inline-block;"></span>
-                <span style="font-weight: 600; font-size: 0.9rem; color: <?php echo $inStock ? '#15803d' : '#8A5B00'; ?>;">
-                    <?php echo $inStock ? 'In Stock (' . $product['stock_quantity'] . ' units available)' : 'Out of Stock'; ?>
+                <span id="detail-stock" style="font-weight: 600; font-size: 0.9rem; color: <?php echo $inStock ? '#15803d' : '#8A5B00'; ?>;">
+                    <?php echo $inStock ? 'In Stock (' . ($variantStock > 0 ? $variantStock : $product['stock_quantity']) . ' units available)' : 'Out of Stock'; ?>
                 </span>
             </div>
 
@@ -134,6 +168,52 @@ $inStock = ($product['stock_quantity'] ?? 0) > 0;
 </section>
 
 <script>
+(function () {
+    const chips = Array.from(document.querySelectorAll('.size-chip'));
+    if (!chips.length) return;
+
+    const priceEl = document.getElementById('detail-price');
+    const stockEl = document.getElementById('detail-stock');
+    const addBtn = document.getElementById('detail-add-btn');
+    const qtyInput = document.getElementById('detail-qty');
+
+    function select(chip) {
+        chips.forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+
+        const price = parseFloat(chip.dataset.price) || 0;
+        const stock = parseInt(chip.dataset.stock, 10) || 0;
+
+        if (priceEl) {
+            priceEl.textContent = priceEl.dataset.currency + ' ' + price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        if (stockEl) {
+            stockEl.textContent = stock > 0 ? 'In Stock (' + stock + ' units available)' : 'Out of Stock for this size';
+            stockEl.style.color = stock > 0 ? '#15803d' : '#8A5B00';
+        }
+        if (addBtn) {
+            addBtn.dataset.variant = chip.dataset.variant;
+            addBtn.disabled = stock <= 0;
+            const sizeLabel = (chip.childNodes[0] ? chip.childNodes[0].textContent : chip.textContent).trim();
+            addBtn.innerHTML = stock > 0
+                ? '<i data-lucide="shopping-cart"></i> Add to Cart (' + sizeLabel + ')'
+                : 'Out of Stock';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+        if (qtyInput) {
+            qtyInput.max = stock > 0 ? stock : 1;
+            if (parseInt(qtyInput.value, 10) > parseInt(qtyInput.max, 10)) qtyInput.value = qtyInput.max;
+            if (addBtn) addBtn.setAttribute('data-qty', qtyInput.value);
+        }
+    }
+
+    chips.forEach(function (chip) {
+        chip.addEventListener('click', function () { select(chip); });
+    });
+
+    select(chips[0]);
+})();
+
 function adjustDetailQty(delta) {
     const input = document.getElementById('detail-qty');
     if (!input) return;

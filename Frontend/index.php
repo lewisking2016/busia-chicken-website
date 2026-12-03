@@ -32,7 +32,7 @@ if (empty($slides)) {
             'badge_text' => 'Welcome to Busia Chicken Farm',
             'title_main' => 'Quality Poultry for',
             'title_em' => 'East Africa',
-            'subtitle' => 'Farm-fresh eggs, quality layer feeds and organic manure — produced with care at our Busia farms and delivered with confidence.',
+            'subtitle' => 'Premium layers raised with care and delivered with confidence — farm-fresh eggs, quality feeds and organic manure from our Busia farms.',
             'cta_primary_text' => 'Explore Products',
             'cta_primary_link' => '/Frontend/pages/shop.php',
             'cta_secondary_text' => 'Our Story',
@@ -47,7 +47,7 @@ if (empty($slides)) {
 
 // ── CMS helpers for this page ─────────────────────────────────────
 $marqueeWords = cms_lines('home', 'marquee_list', [
-    'BUSIA CHICKEN LIMITED', 'THE CHICKEN PEOPLE', 'NASIRA FARM HQ', 'TAKGAKONA DEPOT',
+    'BUSIA CHICKEN LIMITED', 'THE CHICKEN PEOPLE', 'NASIRA AC BUSIA KENYA', 'FARM-FRESH EGGS',
 ]);
 $whyRows = cms_rows('home', 'why', 6, ['title', 'text']);
 $whyIcons = ['shield-check', 'truck', 'graduation-cap', 'egg', 'dna', 'heart-handshake'];

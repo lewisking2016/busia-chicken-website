@@ -17,6 +17,7 @@ $page_title = 'Manage Products - Admin';
 // Config before the header so the POST handlers can verify CSRF, upload files
 // and redirect (the header prints HTML, which would block a redirect).
 require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../../Backend/config/product_variants.php';
 require_once __DIR__ . '/../../Backend/api/dropdowns.php';
 
 // Check admin access
@@ -116,6 +117,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
                 execute($pdo, "UPDATE raw_materials SET reserved_production_kg = ? WHERE id = ?", [$reserved_production_kg, $raw_material_id]);
             }
 
+            // Sizes (KG packs) sold under this single product.
+            busiaSaveVariants($pdo, (int)$pdo->lastInsertId(), $_POST);
+
             $success_message = 'Product added successfully.';
             logActivity($pdo, 'add', 'products', "Added product: " . trim($_POST['name'] ?? ''), (int)$pdo->lastInsertId(), 'product');
         } catch (Exception $e) {
@@ -154,6 +158,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
             if ($raw_material_id) {
                 execute($pdo, "UPDATE raw_materials SET reserved_production_kg = ? WHERE id = ?", [$reserved_production_kg, $raw_material_id]);
             }
+
+            busiaSaveVariants($pdo, (int)$_POST['product_id'], $_POST);
 
             $success_message = 'Product updated successfully.';
             logActivity($pdo, 'update', 'products', "Updated product: " . trim($_POST['name'] ?? ''), (int)($_POST['product_id'] ?? 0), 'product');
@@ -277,6 +283,17 @@ if ($pdo) {
         $error_message = "Database query error: " . $e->getMessage();
         $products = [];
     }
+}
+
+// Sizes (KG packs) offered under each product, so one product can be sold as
+// 50 KG, 20 KG, 10 KG … without duplicating the catalogue entry.
+$variants_by_product = [];
+if ($pdo && $products) {
+    $variants_by_product = busiaLoadVariants($pdo, array_column($products, 'id'));
+    foreach ($products as &$productRow) {
+        $productRow['variants'] = $variants_by_product[(int)$productRow['id']] ?? [];
+    }
+    unset($productRow);
 }
 
 // Product types come from the dropdown, but a product can already use a value
@@ -404,7 +421,14 @@ include __DIR__ . '/includes/admin_header.php';
                                 <?php endif; ?>
                             </div>
                             <div style="font-weight: 600; color: var(--admin-text-heading);"><?php echo htmlspecialchars($product['name']); ?></div>
-                        </div>
+                                <?php if (!empty($product['variants'])): ?>
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+                                    <?php foreach ($product['variants'] as $variant): ?>
+                                        <span style="font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;"><?php echo htmlspecialchars(busiaVariantLabel($variant)); ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php endif; ?>
+                            </div>
                     </td>
                     <td style="color: #475569; font-size: 0.9rem;">
                         <?php echo ucfirst(str_replace('_', ' ', $product['product_type'] ?? 'General')); ?>
@@ -608,6 +632,15 @@ include __DIR__ . '/includes/admin_header.php';
                     <input type="number" name="reserved_production_kg" class="admin-form-control" min="0" value="0" step="0.01">
                 </div>
             </div>
+            <div class="admin-form-group" style="margin-top: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label class="admin-form-label" style="margin: 0;">Sizes / Weight options (KG)</label>
+                    <button type="button" onclick="addVariantRow('add-variants')" class="btn btn-outline" style="border-radius: 4px; padding: 3px 10px; font-size: 0.75rem;">+ Add Size</button>
+                </div>
+                <input type="hidden" name="variants_submitted" value="1">
+                <div id="add-variants" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                <p style="margin: 6px 0 0 0; font-size: 0.7rem; color: #64748b;">Sell one product in several packs (50 KG, 20 KG, 10 KG…) instead of creating the same product again. Leave empty when there is only one size.</p>
+            </div>
             <div class="admin-form-group" style="margin-top: 8px;">
                 <label class="admin-form-label">Description</label>
                 <textarea name="description" rows="3" class="admin-form-control" style="resize: vertical;"></textarea>
@@ -682,6 +715,15 @@ include __DIR__ . '/includes/admin_header.php';
                     <input type="number" name="reserved_production_kg" id="edit-reserved-production-kg" class="admin-form-control" min="0" step="0.01">
                 </div>
             </div>
+            <div class="admin-form-group" style="margin-top: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label class="admin-form-label" style="margin: 0;">Sizes / Weight options (KG)</label>
+                    <button type="button" onclick="addVariantRow('edit-variants')" class="btn btn-outline" style="border-radius: 4px; padding: 3px 10px; font-size: 0.75rem;">+ Add Size</button>
+                </div>
+                <input type="hidden" name="variants_submitted" value="1">
+                <div id="edit-variants" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                <p style="margin: 6px 0 0 0; font-size: 0.7rem; color: #64748b;">Each size gets its own price and stock; shoppers pick one on the product page.</p>
+            </div>
             <div class="admin-form-group" style="margin-top: 8px;">
                 <label class="admin-form-label">Description</label>
                 <textarea name="description" id="edit-desc" rows="3" class="admin-form-control" style="resize: vertical;"></textarea>
@@ -706,6 +748,25 @@ function previewImage(input, previewId) {
     }
 }
 
+function escapeHtmlStr(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
+function addVariantRow(containerId, kg, price, stock) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'variant-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:8px;align-items:center;';
+    row.innerHTML = '<input type="number" name="variant_kg[]" min="0" step="0.5" placeholder="KG" value="' + escapeHtmlStr(kg) + '" class="admin-form-control" style="padding:6px 8px;">'
+        + '<input type="number" name="variant_price[]" min="0" step="0.01" placeholder="Price (KES)" value="' + escapeHtmlStr(price) + '" class="admin-form-control" style="padding:6px 8px;">'
+        + '<input type="number" name="variant_stock[]" min="0" step="1" placeholder="Stock" value="' + escapeHtmlStr(stock) + '" class="admin-form-control" style="padding:6px 8px;">'
+        + '<button type="button" title="Remove size" onclick="this.closest(\'.variant-row\').remove()" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:1.1rem;line-height:1;">&times;</button>';
+    container.appendChild(row);
+}
+
 function openEditModal(product) {
     document.getElementById('edit-id').value = product.id;
     document.getElementById('edit-name').value = product.name;
@@ -716,6 +777,14 @@ function openEditModal(product) {
     document.getElementById('edit-desc').value = product.description || '';
     document.getElementById('edit-raw-material-id').value = product.raw_material_id || '';
     document.getElementById('edit-reserved-production-kg').value = product.reserved_production_kg || 0;
+
+    const variantsBox = document.getElementById('edit-variants');
+    if (variantsBox) {
+        variantsBox.innerHTML = '';
+        (product.variants || []).forEach(function (v) {
+            addVariantRow('edit-variants', v.variant_value, v.variant_price, v.variant_stock);
+        });
+    }
     
     // Set preview
     const preview = document.getElementById('edit-preview');
