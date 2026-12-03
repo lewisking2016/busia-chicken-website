@@ -237,7 +237,7 @@ return [
             'hero_image'     => ['Page hero background image', 'image', '/Frontend/images/adbg.webp'],
             'hero_title'     => ['Page hero heading', 'text', 'Our Premium <em>Products</em>'],
             'hero_subtitle'  => ['Page hero subtitle', 'textarea', 'Farm-fresh eggs, our own layer feeds, and organic manure and folia — produced at our Busia farms and sold by the tray, the bag and the litre.'],
-            'eggs_title'     => ['Eggs heading', 'text', 'Farm-Fresh <em>Eggs</em>'],
+            'eggs_title'     => ['Eggs heading', 'text', 'Farm-Fresh <em>Organic</em> Eggs'],
             'eggs_text'      => ['Eggs paragraph', 'textarea', 'Grade-A eggs collected daily from our layer houses, graded by hand and packed in 30-egg trays for homes, shops, hotels and restaurants.'],
             'eggs_bullets'   => ['Eggs bullets (one per line)', 'textarea', 'Collected and packed the same day' . "\n" . 'Graded for size and shell quality' . "\n" . '30-egg trays for retail and wholesale'],
             'eggs_image'     => ['Eggs image', 'image', '/Frontend/images/farm-fresh-eggs.webp'],

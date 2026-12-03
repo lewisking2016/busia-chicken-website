@@ -116,20 +116,6 @@ if (substr_count($subjectOptions, '<option') <= 1) {
                         </a>
                     </div>
                 </div>
-
-                <!-- Location 2: Tangakona Farm -->
-                <div class="p-card" id="tangakona" style="display:flex;gap:1.1rem;align-items:flex-start;border-left:4px solid var(--gold-500);">
-                    <div class="p-icon" style="margin:0;flex-shrink:0;"><i data-lucide="store" style="width:24px;height:24px;"></i></div>
-                    <div>
-                        <span style="font-size:0.72rem;font-weight:800;color:var(--gold-600);text-transform:uppercase;"><?php echo cms_text('contact', 'loc_2_badge'); ?></span>
-                        <h4 style="margin-bottom:0.2rem;"><?php echo cms_text('contact', 'loc_2_name'); ?></h4>
-                        <p style="color:var(--gray-500);font-size:0.9rem;margin-bottom:0.6rem;"><?php echo cms_text('contact', 'loc_2_address'); ?></p>
-                        <p style="font-size:0.82rem;color:var(--gray-400);margin-bottom:0.8rem;"><?php echo cms_text('contact', 'loc_2_hours'); ?></p>
-                        <a href="<?php echo htmlspecialchars(cms('contact', 'loc_2_maps', 'https://www.google.com/maps?q=0.468734,34.2188207&z=17&hl=en'), ENT_QUOTES); ?>" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size:0.8rem;padding:4px 10px;">
-                            <i data-lucide="navigation" style="width:14px;height:14px;"></i> Google Maps Directions
-                        </a>
-                    </div>
-                </div>
             </div>
 
             <div style="margin-top:2rem;">
