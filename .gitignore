@@ -124,3 +124,6 @@ check_cpanel_directory.txt
 ngrok.err.txt
 ngrok.out.txt
 busia_chicken_full_data.sql
+
+# One-time server setup/reset tool (uploaded manually, never in the repo)
+fix_admin.php
