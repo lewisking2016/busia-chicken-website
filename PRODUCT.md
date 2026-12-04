@@ -28,7 +28,7 @@ The only poultry platform in Busia County that combines a customer-facing shop *
 
 ## Operating Context
 
-- Hosted on cPanel shared hosting at `new.decapoli.co.ke`
+- Hosted on cPanel shared hosting at `busiachicken.com`
 - PHP 8.2 + MySQL on the same server; no Node in production
 - Admin accessed via `/Frontend/admin/` routes
 - Public site at `/Frontend/`

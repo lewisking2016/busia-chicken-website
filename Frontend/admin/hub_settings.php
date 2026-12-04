@@ -545,7 +545,7 @@ $type = $mpesaSettings['mpesa_transaction_type'] ?? 'CustomerPayBillOnline';
             <div style="margin-top:20px;padding:14px 16px;background:#f8fafc;border:1px solid var(--admin-border);border-radius:8px;">
                 <p style="margin:0 0 4px;font-size:0.85rem;font-weight:600;color:#374151;"><i data-lucide="link" style="width:14px;height:14px;display:inline;vertical-align:middle;"></i> Your M-Pesa Callback URL</p>
                 <code style="font-size:0.82rem;color:#1B5E20;word-break:break-all;">
-                    https://new.decapoli.co.ke/Backend/api/mpesa-callback.php
+                    https://busiachicken.com/Backend/api/mpesa-callback.php
                 </code>
                 <p style="margin:6px 0 0;font-size:0.78rem;color:#64748b;">Copy this URL and paste it in your Daraja app as the Callback URL when registering for production.</p>
             </div>

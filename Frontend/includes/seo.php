@@ -16,8 +16,8 @@ function generateOrganizationSchema(): string
         'name' => 'Busia Chicken Limited',
         'alternateName' => 'Busia Chicken Farm',
         'slogan' => 'The Chicken People',
-        'url' => 'https://new.decapoli.co.ke',
-        'logo' => 'https://new.decapoli.co.ke/Frontend/images/busia_chicken_logo.png',
+        'url' => 'https://busiachicken.com',
+        'logo' => 'https://busiachicken.com/Frontend/images/busia_chicken_logo.png',
         'description' => 'Leading poultry supplier in East Africa. Farm-fresh eggs, layer feeds and organic fertiliser from Busia, Kenya since 2015.',
         'sameAs' => [
             'https://www.facebook.com/busiachicken',
@@ -53,10 +53,10 @@ function generateLocalBusinessSchema(): string
         '@graph' => [
             [
                 '@type' => ['LocalBusiness', 'Farm'],
-                '@id' => 'https://new.decapoli.co.ke/#nasira-hq',
+                '@id' => 'https://busiachicken.com/#nasira-hq',
                 'name' => 'Busia Chicken Limited - Nasira Farm',
                 'slogan' => 'The Chicken People',
-                'image' => 'https://new.decapoli.co.ke/Frontend/images/adbg.png',
+                'image' => 'https://busiachicken.com/Frontend/images/adbg.png',
                 'description' => 'Our main layer farm in Nasira AC, Busia: bio-secure layer houses, egg grading and packing, and the farm office.',
                 'telephone' => '+254-727-585599',
                 'email' => 'info@busiachicken.com',
@@ -85,10 +85,10 @@ function generateLocalBusinessSchema(): string
             ],
             [
                 '@type' => ['LocalBusiness', 'Store'],
-                '@id' => 'https://new.decapoli.co.ke/#tangakona-farm',
+                '@id' => 'https://busiachicken.com/#tangakona-farm',
                 'name' => 'Busia Chicken Limited - Tangakona Farm',
                 'slogan' => 'The Chicken People',
-                'image' => 'https://new.decapoli.co.ke/Frontend/images/poultry-feed.jpg',
+                'image' => 'https://busiachicken.com/Frontend/images/poultry-feed.jpg',
                 'description' => 'Our second farm on the Busia-Kisumu Highway at Tangakona: layer houses, feed milling and the collection point for fresh eggs, layer feeds and organic manure.',
                 'telephone' => '+254-727-585599',
                 'email' => 'info@busiachicken.com',

@@ -46,12 +46,12 @@ $isLocalhost = $isCli
     || (!empty($_SERVER['DOCUMENT_ROOT'])
         && (str_contains($_SERVER['DOCUMENT_ROOT'], 'Users') || str_contains($_SERVER['DOCUMENT_ROOT'], 'Desktop')));
 
-// Per-environment defaults. The production values are the legacy fallback
-// that keeps the LIVE site (new.decapoli.co.ke) connected — rotate the
-// password and move them out of this file when possible (see note above).
+// Per-environment defaults. The production values are the current cPanel
+// account for busiachicken.com — rotate the password and move them out of
+// this file when possible (see note above).
 $defaults = $isLocalhost
     ? ['localhost', 'busia_chicken_db', 'root', '']
-    : ['localhost', 'mrhzdunf_busiachicken', 'mrhzdunf_busia_user', 'busia_user'];
+    : ['localhost', 'baobab_busiachicken', 'baobab_busiauser', 'baobab_busiachicken'];
 
 define('DB_HOST', $DB_HOST ?? $dbEnv('DB_HOST') ?? $defaults[0]);
 define('DB_NAME', $DB_NAME ?? $dbEnv('DB_NAME') ?? $defaults[1]);

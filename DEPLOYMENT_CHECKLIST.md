@@ -1,7 +1,7 @@
 # 🚀 Live Deployment Checklist - Busia Chicken Website
 
 ## Current Status
-- **Live URL**: https://new.decapoli.co.ke
+- **Live URL**: https://busiachicken.com
 - **cPanel Path**: `/home/qymwtpra/new.kindcommoditiesltd.com` (folder name doesn't affect domain)
 - **Database**: (set via `Backend/config/database.local.php` or `DB_NAME` env var)
 - **DB User**: (set via `Backend/config/database.local.php` or `DB_USER` env var)
@@ -12,7 +12,7 @@
 ### 1. Database Setup (CRITICAL - Do First)
 ```bash
 # Access the live site and run:
-https://new.decapoli.co.ke/setup_production_database.php
+https://busiachicken.com/setup_production_database.php
 ```
 - This will create all tables and insert sample data
 - **IMPORTANT**: Delete this file after running for security
@@ -26,22 +26,22 @@ https://new.decapoli.co.ke/setup_production_database.php
 - Recommended production setup: upload a `database.local.php` next to
   `Backend/config/database.php` containing `$DB_HOST`, `$DB_NAME`,
   `$DB_USER`, `$DB_PASS` (see `database.local.example.php`)
-- Test by visiting: `https://new.decapoli.co.ke/`
+- Test by visiting: `https://busiachicken.com/`
 - Should see products loading
 
 ### 3. Fix SSL Certificate (Site showing "Not Secure")
 1. Login to cPanel
 2. Go to **Security** → **SSL/TLS Status**
-3. Select domain: `new.decapoli.co.ke`
+3. Select domain: `busiachicken.com`
 4. Click **Run AutoSSL**
 5. Wait 2-5 minutes for certificate installation
 
 ### 4. Verify Assets Loading
 Check these URLs work:
-- `https://new.decapoli.co.ke/Frontend/assets/css/style.css`
-- `https://new.decapoli.co.ke/Frontend/assets/js/main.js`
-- `https://new.decapoli.co.ke/Frontend/assets/js/hero-slider.js`
-- `https://new.decapoli.co.ke/Frontend/images/busia logo.png`
+- `https://busiachicken.com/Frontend/assets/css/style.css`
+- `https://busiachicken.com/Frontend/assets/js/main.js`
+- `https://busiachicken.com/Frontend/assets/js/hero-slider.js`
+- `https://busiachicken.com/Frontend/images/busia logo.png`
 
 ### 5. Fix Hero Slider
 The slider script is now separate: `/Frontend/assets/js/hero-slider.js`
@@ -51,11 +51,11 @@ The slider script is now separate: `/Frontend/assets/js/hero-slider.js`
 
 ### 6. Fix Icons Not Showing
 Icons use Lucide. Verify:
-- `https://new.decapoli.co.ke/Frontend/assets/vendor/lucide/lucide.min.js`
+- `https://busiachicken.com/Frontend/assets/vendor/lucide/lucide.min.js`
 - Icons should render automatically via footer.php
 
 ### 7. Test Admin Login
-- URL: `https://new.decapoli.co.ke/Frontend/admin/login.php`
+- URL: `https://busiachicken.com/Frontend/admin/login.php`
 - Username: `admin`
 - Password: `admin123`
 - **Change password immediately after first login!**

@@ -4,4 +4,4 @@ Disallow: /Frontend/admin/
 Disallow: /Backend/
 Disallow: /busiaadmin
 
-Sitemap: https://new.decapoli.co.ke/sitemap.xml
+Sitemap: https://busiachicken.com/sitemap.xml

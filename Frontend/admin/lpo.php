@@ -362,7 +362,7 @@ async function viewDoc(id) {
                     <img src="/Frontend/images/busia logo.png" style="height:46px;">
                     <div>
                         <div style="font-family:'Outfit',sans-serif;font-weight:800;font-size:1.15rem;color:#0f172a;">Busia Chicken Farm</div>
-                        <div style="font-size:0.78rem;color:#64748b;">Busia, Kenya &nbsp;•&nbsp; new.decapoli.co.ke</div>
+                        <div style="font-size:0.78rem;color:#64748b;">Busia, Kenya &nbsp;•&nbsp; busiachicken.com</div>
                     </div>
                 </div>
                 <div style="text-align:right;">
