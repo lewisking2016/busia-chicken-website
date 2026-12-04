@@ -128,3 +128,4 @@ busia_chicken_full_data.sql
 # One-time server setup/reset tools (uploaded manually, never in the repo)
 fix_admin.php
 export_site_data.php
+import_dump.php
