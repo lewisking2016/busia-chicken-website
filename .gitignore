@@ -98,6 +98,10 @@ docs/
 skills/
 .freebuff/
 
+# Local-only database exports / migration dumps (never commit)
+migration/
+*.sql.gz
+
 # Local-only planning notes and logs (not deployed)
 ADMIN_EXPANSION_PLAN.md
 ANALYTICS_REPORT.txt
