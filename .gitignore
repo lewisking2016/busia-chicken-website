@@ -97,3 +97,26 @@ Analyze*.md
 docs/
 skills/
 .freebuff/
+
+# Local-only planning notes and logs (not deployed)
+ADMIN_EXPANSION_PLAN.md
+ANALYTICS_REPORT.txt
+Analyze, Redesign, and Deploy Website.md
+BULK_IMPORT_EXPORT_GUIDE.md
+CPANEL_SUBDOMAIN_FIX.txt
+DEPLOYMENT_CHECKLIST.md
+IMPLEMENTATION_GUIDE.txt
+PHASE_1_2_REVIEW.md
+PHASE_4_REDESIGN.txt
+PRODUCT.md
+Proceed.md
+SKILLS.md
+SKILLS_APPLIED.md
+STOCK_MANAGEMENT_MODULE.md
+WEBSITE_DESIGN.md
+cf.err.txt
+cf.out.txt
+check_cpanel_directory.txt
+ngrok.err.txt
+ngrok.out.txt
+busia_chicken_full_data.sql
